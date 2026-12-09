@@ -7,7 +7,8 @@ test is "NAME"`) and on PATH, so `pubcli check --program NAME=NAME` finds them:
 - pubdemo: tests/fixtures/demo.py, a program built with the Python library;
 - rsdemo: rust/pubcli/examples/rsdemo.rs, built with the Rust crate by cargo here;
 - plain: tests/fixtures/plain.py, a program on bare argparse, as pub* modules were.
-- liar: tests/fixtures/liar.py, whose --describe breaks the rules the checker reads.
+- liar: tests/fixtures/liar.py, whose --describe breaks the rules the checker reads;
+- snoop: tests/fixtures/snoop.py, whose version says whether it sees a ~/.netrc.
 
 What more than one steps module uses lives here: pytest-bdd registers a step
 only in the module that defines it, or in a conftest.
@@ -31,10 +32,11 @@ from pubtest.steps import phrase
 from pubtest.steps.result import Current
 from pytest_bdd import when
 
+from pubcli.redact import SECRET_NAME
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 CRATE = ROOT / "rust" / "pubcli"
-TOKEN_NAME = re.compile(r"_TOKEN$|^BWS_")
 
 
 def _launcher(directory: Path, name: str, script: Path) -> None:
@@ -47,7 +49,7 @@ def _launcher(directory: Path, name: str, script: Path) -> None:
 def programs(tmp_path_factory):
     """Every program the suite runs, built once."""
     bin_dir = tmp_path_factory.mktemp("bin")
-    for name, script in (("pubdemo", "demo.py"), ("plain", "plain.py"), ("liar", "liar.py")):
+    for name, script in (("pubdemo", "demo.py"), ("plain", "plain.py"), ("liar", "liar.py"), ("snoop", "snoop.py")):
         _launcher(bin_dir, name, FIXTURES / script)
     target = Path(os.environ.get("CARGO_TARGET_DIR", CRATE / "target"))
     # Built by one worker at a time: cargo takes its own lock on the target directory.
@@ -57,7 +59,7 @@ def programs(tmp_path_factory):
         pytest.fail(f"cargo could not build rsdemo:\n{built.stderr}")
     (bin_dir / "rsdemo").symlink_to(target / "debug" / "examples" / "rsdemo")
     os.environ["PUBCLI_BIN_DIR"] = os.environ.get("PUBCLI_BIN_DIR", str(Path(sys.executable).parent))
-    for name in ("PUBDEMO", "PLAIN", "LIAR", "RSDEMO"):
+    for name in ("PUBDEMO", "PLAIN", "LIAR", "RSDEMO", "SNOOP"):
         os.environ[f"{name}_BIN_DIR"] = str(bin_dir)
     os.environ["PATH"] = os.pathsep.join([str(bin_dir), os.environ["PUBCLI_BIN_DIR"], os.environ["PATH"]])
     return bin_dir
@@ -68,7 +70,7 @@ def no_tokens(monkeypatch, tmp_path):
     """No scenario runs with a token in its environment (the checker refuses to), nor with
     the user's own pub config."""
     for name in list(os.environ):
-        if TOKEN_NAME.search(name):
+        if SECRET_NAME.search(name):
             monkeypatch.delenv(name)
     for name in ("PUB_VERBOSITY", "NO_COLOR", "FORCE_COLOR", "PUBCLI_TODAY"):
         monkeypatch.delenv(name, raising=False)

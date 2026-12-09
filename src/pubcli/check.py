@@ -35,10 +35,10 @@ from pathlib import Path
 from . import codes
 from .failures import ConfigError, NoInput
 from .program import HELD_SHORT, KEBAB, RESERVED_SHORT
+from .redact import SECRET_NAME
 
 BLOCK_VERSION = 1
-TOKEN_NAME = re.compile(r"_TOKEN$|^BWS_")
-PASSED = ("PATH", "HOME", "LANG", "TMPDIR", "UV_CACHE_DIR", "XDG_CACHE_HOME", "SYSTEMROOT")
+PASSED = ("PATH", "LANG", "TMPDIR", "SYSTEMROOT")
 COMMON = {("-h", "--help"), ("-q", "--quiet"), ("-v", "--verbose"), ("-d", "--debug"), ("--no-input",),
           ("--no-color",), ("-V", "--version"), ("--describe",)}
 WRITE_FLAGS = {"local": ["--check"], "remote": ["--dry-run", "--yes"], "severe": ["--dry-run", "--confirm"]}
@@ -62,13 +62,21 @@ class Report:
 
 
 def tokens_in(environ) -> list[str]:
-    return sorted(k for k in environ if TOKEN_NAME.search(k))
+    """The variables whose names say they hold a secret (the redaction filter's rule)."""
+    return sorted(k for k in environ if SECRET_NAME.search(k))
 
 
 def clean_environment(environ, extra: list[str]) -> dict[str, str]:
+    """PATH, LANG, TMPDIR, CI=true, and the caches where they are: never the user's HOME,
+    whose files hold sign-ins (gh, git credentials, netrc, docker, Bitwarden). Each
+    program gets a fresh HOME of its own (Runner)."""
     env = {k: environ[k] for k in (*PASSED, *extra) if k in environ}
     env["CI"] = "true"
     env.setdefault("LANG", "C.UTF-8")
+    home = Path(environ.get("HOME") or Path.home())
+    cache = environ.get("XDG_CACHE_HOME") or str(home / ".cache")
+    env["XDG_CACHE_HOME"] = cache
+    env["UV_CACHE_DIR"] = environ.get("UV_CACHE_DIR") or str(Path(cache) / "uv")
     return env
 
 
@@ -133,9 +141,11 @@ def resolve(command: str, root: Path) -> list[str]:
 
 class Runner:
     def __init__(self, argv: list[str], env: dict[str, str], timeout: float):
-        self.argv, self.env, self.timeout = argv, env, timeout
+        self.argv, self.timeout = argv, timeout
         self.codes_seen: list[tuple[str, int]] = []
+        self.home = tempfile.mkdtemp(prefix="pubcli-home-")
         self.directory = tempfile.mkdtemp(prefix="pubcli-check-")
+        self.env = {**env, "HOME": self.home}
 
     def __call__(self, *args: str):
         words = " ".join(args)
@@ -149,6 +159,7 @@ class Runner:
 
     def close(self):
         shutil.rmtree(self.directory, ignore_errors=True)
+        shutil.rmtree(self.home, ignore_errors=True)
 
 
 def _walk(commands: list[dict]):

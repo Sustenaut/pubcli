@@ -105,6 +105,34 @@ Feature: pubcli check
     Then the exit code is 78
     And stderr mentions "refusing to run with a token in the environment: GH_TOKEN"
 
+  Scenario Outline: The checker refuses to run with any variable whose name says secret
+    Given the environment sets "<name>" to "not-a-real-one"
+    When I run "pubcli check --program pubdemo=pubdemo"
+    Then the exit code is 78
+    And stderr mentions "refusing to run with a token in the environment: <name>"
+
+    Examples:
+      | name             |
+      | DATA_APP_KEY     |
+      | SONAR_SECRET     |
+      | BWS_ACCESS_TOKEN |
+      | DB_PASSWORD      |
+
+  Scenario: A program the checker runs sees a fresh HOME, not the user's
+    Given a file "home/.netrc" holding "machine github.com password not-real"
+    And the environment sets "HOME" to "home"
+    And the program under test is "snoop"
+    When I run "pubcli check --program snoop=snoop"
+    Then it succeeds
+    And stderr mentions "pubcli: snoop follows the rules"
+
+  Scenario: Run directly, the same program sees the user's HOME
+    Given a file "home/.netrc" holding "machine github.com password not-real"
+    And the environment sets "HOME" to "home"
+    And the program under test is "snoop"
+    When I run "snoop --version"
+    Then it prints "snoop sees-netrc"
+
   Scenario: The checker passes no token on, even when asked
     When I run "pubcli check --program pubdemo=pubdemo --env DEPLOY_TOKEN"
     Then the exit code is 2

@@ -18,7 +18,8 @@ libraries (1 no, 2 usage), and BSD `sysexits.h` (65-78).
 - MUST: command and option names are kebab-case.
 - MUST: every command is reachable from `--help`: no dispatch before the parser.
 - MUST (checked): no abbreviations of commands or options. A typo gets a "did you
-  mean" suggestion and never runs.
+  mean" suggestion and never runs. The suggestion travels as the usage failure's
+  hint, so the hint hook (CLI-04) can replace it for code 2.
 
 ### Top-level names under `pub`
 
@@ -227,9 +228,13 @@ transport, replayed in tests). `-vv` shows them. No analytics.
 ## The checker
 
 `pubcli check` runs each program as a user would, in an empty directory with an
-environment built from nothing (`PATH`, `HOME`, `LANG`, `CI=true`, and the uv/XDG
-cache variables), and refuses to start while any `*_TOKEN` or `BWS_*` variable is in
-its own environment. It never runs a command that writes. It checks:
+environment built from nothing: `PATH`, `LANG`, `TMPDIR`, `CI=true`, the cache
+locations (`XDG_CACHE_HOME`, `UV_CACHE_DIR`, given explicitly), and a fresh, empty
+`HOME` for each program, so no sign-in the user's home holds (gh, git credentials,
+netrc, docker, a Bitwarden session, the user's pub config) reaches it. It refuses to
+start while any variable whose name says secret (the redaction filter's rule:
+`*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `*_KEY`, `BWS_*`) is in its own environment, and
+never passes one on. It never runs a command that writes. It checks:
 
 | Rule | How |
 |------|-----|

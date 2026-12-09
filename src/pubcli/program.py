@@ -169,7 +169,9 @@ class Command(_Options):
 
 def _common(parser: argparse.ArgumentParser, program: Program, top: bool, record: list | None) -> None:
     """The common options, on the program and on every command, so they work before or after
-    the command's name. On a command they default to nothing, so the program's stand."""
+    the command's name. On a command they default to nothing, so the program's stand.
+    argparse parses a command's options into a namespace of its own, so `-v` before the
+    command and `-v` after it count once each, not together: `-v talk -v` is -v, not -vv."""
     kw = {} if top else {"default": argparse.SUPPRESS}
     spec = [
         (("-h", "--help"), {"action": "help", "default": argparse.SUPPRESS, "help": "show this help and exit"}),
@@ -337,11 +339,8 @@ class Program:
             result = args._handler(ctx)
             if result not in (None, 0, 1):
                 raise TypeError(f"a command returns None, 0 or 1, not {result!r}")
-            ctx.close()
             return int(result or 0)
         except Exit as e:
-            if ctx:
-                ctx.close()
             return e.code
         except Failure as e:
             code = e.code
@@ -357,6 +356,10 @@ class Program:
             return codes.OK
         except Exception as e:  # noqa: BLE001 - the one place an unexpected error is turned into exit 70
             return self._bug(ctx, args, argv, e)
+        finally:
+            if ctx is not None:
+                with contextlib.suppress(OSError):
+                    ctx.close()
 
     def _command_of(self, args) -> str:
         return getattr(args, "_path", "") if args is not None else ""
