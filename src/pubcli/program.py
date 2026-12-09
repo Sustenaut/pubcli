@@ -219,8 +219,6 @@ class Program:
         self.common_options: list[dict] = []
         self.parser = _Parser(prog=name, add_help=False, allow_abbrev=False, formatter_class=_Formatter,
                               description=_text(summary, self.examples), epilog=self._epilog(self.variables))
-        if sys.version_info >= (3, 14):
-            self.parser.suggest_on_error = True
         _common(self.parser, self, True, self.common_options)
         self._groups: dict[str, tuple[argparse.ArgumentParser, Any, str]] = {}
         self._subparsers = self.parser.add_subparsers(dest="_command", metavar="COMMAND", title="commands",
@@ -250,8 +248,6 @@ class Program:
         parser = sub.add_parser(words[-1], help=help, add_help=False, allow_abbrev=False,
                                 formatter_class=_Formatter, description=description, epilog=epilog,
                                 prog=f"{self.name} {' '.join(words)}")
-        if sys.version_info >= (3, 14):
-            parser.suggest_on_error = True
         _common(parser, self, False, None)
         return parser
 
@@ -385,7 +381,7 @@ class Program:
         message = e.message
         suggestion = None
         choice = re.search(r"invalid choice: '?([^'\s]*)'?.*\(choose from (.*)\)", message)
-        if choice and "maybe you meant" not in message:
+        if choice:
             options = [c.strip().strip("'\"") for c in choice.group(2).split(",")]
             close = difflib.get_close_matches(choice.group(1), options, n=1)
             suggestion = f"did you mean {close[0]!r}?" if close else None
