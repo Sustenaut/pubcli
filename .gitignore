@@ -1,0 +1,9 @@
+# Local secrets, such as the Bitwarden token ./with-secrets reads: never committed.
+.env
+# The local environment, a directory or a link (pubrel prepare links it into its worktree).
+.venv
+# What cargo builds for the Rust crate, and the suite's coverage.
+/rust/pubcli/target
+/coverage
+*.egg-info
+__pycache__/

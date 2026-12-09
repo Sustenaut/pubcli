@@ -1,0 +1,57 @@
+# Written by `pubrules sync` from the ci block of pubrules.json. Do not edit:
+# change pubrules.json and run `pubrules sync`.
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push: { branches: [main] }
+
+permissions:
+  contents: read
+
+# A pull request's new commit cancels its run in progress; a run on any
+# other event is never cancelled, nor replaced while it waits.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # pubrules' CI for this kind of repository: the jobs `plan` names for
+  # each event, each pubrules' own reusable workflow at the same commit,
+  # and `passed` (ci / passed), the check a ruleset requires.
+  ci:
+    uses: Sustenaut/pubrules/.github/workflows/python-ci.yml@adf1940aa43983e06d9db13bd3885c648cbaf4aa # v0.57.0
+    with:
+      plan: |
+        {
+          "on": {
+            "pull_request": {
+              "functional": "run",
+              "audit": "run",
+              "osv": "run",
+              "review": "run",
+              "sonar": "run"
+            },
+            "merge_group": {
+              "tested": "run",
+              "functional": "untested",
+              "audit": "untested",
+              "osv": "untested",
+              "review": "untested"
+            },
+            "push": {
+              "tested": "run",
+              "functional": "untested",
+              "audit": "untested",
+              "osv": "untested",
+              "sonar": "scan"
+            }
+          }
+        }
+      layout: "-Dsonar.sources=src -Dsonar.tests=tests"
+    secrets: { SONAR_TOKEN: '${{ secrets.SONAR_TOKEN }}' }
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
