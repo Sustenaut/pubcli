@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pubcli"
+version = "0.1.0"
+description = "One command-line behaviour for every pub* program: the rules, a library on argparse (and a Rust crate on clap), and a checker."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
+# The standard library only: every pub* module imports pubcli, and must stay runnable
+# under uvx before anything else is installed (RULES.md, CLI-02).
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Sustenaut/pubcli"
+
+[project.scripts]
+pubcli = "pubcli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# `make functional` measures the suite, the `pubcli` processes it starts
+# included, into coverage/coverage.xml for SonarQube Cloud.
+[tool.coverage.run]
+source = ["pubcli"]
+patch = ["subprocess", "execv"]
+parallel = true
+
+[tool.coverage.xml]
+output = "coverage/coverage.xml"

@@ -1,0 +1,12 @@
+{
+  "kind": "utility",
+  "bin": "pubcli",
+  "ci": {
+    "language": "python",
+    "release": false
+  },
+  "cli": {
+    "version": 1,
+    "programs": {"pubcli": "pubcli"}
+  }
+}
