@@ -8,5 +8,9 @@
   "cli": {
     "version": 1,
     "programs": {"pubcli": "pubcli"}
+  },
+  "protect": {
+    "checks": ["ci / passed"],
+    "release_app": 5529889
   }
 }
