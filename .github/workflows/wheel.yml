@@ -2,10 +2,12 @@
 # change pubrules.json and run `pubrules sync`.
 #
 # Builds the wheel of each release from the release's tag and attaches it to the
-# release as NAME-X.Y.Z-py3-none-any.whl, the name consumers pin by URL and hash.
+# release as NAME-X.Y.Z-py3-none-any.whl, the name consumers pin by URL and hash;
+# then uploads that same file to PyPI.
 # It starts when a release is published (pubrel's release workflow makes it as the
 # release app; a release the workflow's own token makes starts nothing), or by hand
-# for a version released already, to build a wheel the release lacks.
+# for a version released already, to build a wheel the release lacks or offer PyPI
+# the release's wheel again.
 # Nothing a pull request does, a fork's included, reaches the job that can write.
 name: wheel
 
@@ -71,8 +73,39 @@ jobs:
           { echo "version=$version"; echo "wheel=$wheel"; } >> "$GITHUB_OUTPUT"
           if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx "$wheel"; then
             echo "$wheel already attached"
+            # By hand, PyPI is offered the release's wheel again.
+            [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && echo "upload=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           python -m pip wheel --quiet --no-deps . -w dist
           gh release upload "$TAG" "dist/$wheel"
           echo "upload=true" >> "$GITHUB_OUTPUT"
+
+  # PyPI's file is the release's, byte for byte: taken from the release and checked
+  # against the sha256 GitHub records for it. skip-existing makes a rerun a no-op.
+  pypi:
+    needs: wheel
+    if: needs.wheel.outputs.upload == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Take the release's wheel, as GitHub recorded it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.wheel.outputs.version }}
+          WHEEL: ${{ needs.wheel.outputs.wheel }}
+        run: |
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$WHEEL" --dir dist
+          digest=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$VERSION" \
+            --jq ".assets[] | select(.name == \"$WHEEL\") | .digest // empty")
+          case "$digest" in
+            sha256:*) ;;
+            *) echo "GitHub records no sha256 for $WHEEL"; exit 1 ;;
+          esac
+          echo "${digest#sha256:}  dist/$WHEEL" | sha256sum --check --strict
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          skip-existing: true

@@ -3,14 +3,37 @@
   "bin": "pubcli",
   "ci": {
     "language": "python",
-    "release": false
+    "release": {
+      "pubrel": "0.9.2"
+    }
   },
   "cli": {
     "version": 1,
-    "programs": {"pubcli": "pubcli"}
+    "programs": {
+      "pubcli": "pubcli"
+    }
   },
   "protect": {
-    "checks": ["ci / passed"],
+    "checks": [
+      "ci / passed",
+      "release / release"
+    ],
     "release_app": 5529889
+  },
+  "bitwarden": {
+    "version": 1,
+    "signing_keys": [
+      {
+        "path": "corpus/.publet/signing.key",
+        "project": {
+          "id": "377de170-5487-40f7-9a01-b4f50064e1c5",
+          "name": "Pub"
+        },
+        "name": "pub-signing-key-pubcli"
+      }
+    ]
+  },
+  "wheel": {
+    "pypi": true
   }
 }
