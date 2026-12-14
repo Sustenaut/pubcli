@@ -7,3 +7,5 @@
 /coverage
 *.egg-info
 __pycache__/
+# The corpus key and pub's store: never committed.
+/corpus/.publet/

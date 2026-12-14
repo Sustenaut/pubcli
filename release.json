@@ -1,0 +1,24 @@
+{
+  "name": "pubcli",
+  "package": "pkg.pubcli",
+  "tag": "PKG-PUBCLR-12-2026",
+  "corpus": "corpus",
+  "manifest": {
+    "kind": "pyproject",
+    "path": "pyproject.toml"
+  },
+  "code": [
+    "src/",
+    "pyproject.toml",
+    "RULES.md",
+    "rust/pubcli/src/",
+    "rust/pubcli/Cargo.toml",
+    "rust/pubcli/Cargo.lock"
+  ],
+  "command": {
+    "name": "pubcli",
+    "check": "pubcli --version"
+  },
+  "install": "pip install pubcli=={version}, or for Rust: pubcli = { git = \"https://github.com/Sustenaut/pubcli\", tag = \"{tag}\" }",
+  "key": "pub:sha2-256:eik24demc4cpameacc7lotr5cazy27c6meeuknvvkvn6aqpuzz5a"
+}
