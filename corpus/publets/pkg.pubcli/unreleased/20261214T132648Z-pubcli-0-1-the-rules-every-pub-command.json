@@ -1,4 +1,0 @@
-{
-  "category": "added",
-  "change": "pubcli 0.1: the rules every pub* command line follows (RULES.md, CLI-01..14, and the exit-code table); the Python library on argparse (Program, the common options, failures as kinds with hints, confirmations, redaction, select); the Rust crate on clap in rust/pubcli; and pubcli check, which runs a program as a user would and reports where it breaks a rule"
-}
