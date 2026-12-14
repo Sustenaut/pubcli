@@ -1,0 +1,99 @@
+{
+  "claims": {
+    "identity": {
+      "class": "archival",
+      "content": "pubcli 0.1.0 is released as v0.1.0 from commit 35db1d9e39324d97ce6db58ef97b04a181753b14.",
+      "data": {
+        "columns": [
+          {
+            "name": "name"
+          },
+          {
+            "name": "version"
+          },
+          {
+            "name": "check"
+          },
+          {
+            "name": "expect"
+          },
+          {
+            "name": "tag"
+          },
+          {
+            "name": "commit"
+          }
+        ],
+        "rows": [
+          [
+            "pubcli",
+            "0.1.0",
+            "pubcli --version",
+            "pubcli 0.1.0",
+            "v0.1.0",
+            "35db1d9e39324d97ce6db58ef97b04a181753b14"
+          ]
+        ]
+      },
+      "scope": "the published release v0.1.0 of pubcli",
+      "sources": [
+        {
+          "ref": "pubcli",
+          "revision": "35db1d9e39324d97ce6db58ef97b04a181753b14"
+        }
+      ]
+    },
+    "release": {
+      "class": "archival",
+      "content": "pubcli 0.1.0 was released on 2026-12-14 from commit 35db1d9e39324d97ce6db58ef97b04a181753b14 with these changes.",
+      "data": {
+        "columns": [
+          {
+            "name": "category"
+          },
+          {
+            "name": "change"
+          }
+        ],
+        "rows": [
+          [
+            "added",
+            "pubcli 0.1: the rules every pub* command line follows (RULES.md, CLI-01..14, and the exit-code table); the Python library on argparse (Program, the common options, failures as kinds with hints, confirmations, redaction, select); the Rust crate on clap in rust/pubcli; and pubcli check, which runs a program as a user would and reports where it breaks a rule"
+          ]
+        ]
+      },
+      "depends": [
+        "#identity"
+      ],
+      "scope": "the published release v0.1.0 of pubcli",
+      "sources": [
+        {
+          "ref": "pubcli",
+          "revision": "35db1d9e39324d97ce6db58ef97b04a181753b14"
+        }
+      ]
+    }
+  },
+  "created": "2026-12-14T00:00:00Z",
+  "sections": [
+    {
+      "heading": "Identity",
+      "items": [
+        {
+          "ref": "#identity"
+        }
+      ]
+    },
+    {
+      "heading": "Release",
+      "items": [
+        {
+          "ref": "#release"
+        }
+      ]
+    }
+  ],
+  "slug": "pkg.pubcli",
+  "tag": "PKG-PUBCLR-12-2026",
+  "title": "pubcli"
+}
