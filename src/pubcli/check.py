@@ -247,9 +247,12 @@ def dynamic(name: str, run: Runner, doc: dict | None, report: Report) -> list[Fi
         done = run(flag)
         if done is None or done.returncode != 0 or not re.fullmatch(rf"{re.escape(name)} \S+", done.stdout.strip()):
             add("CLI-06", "", f"`{name} {flag}` does not print `{name} VERSION` and exit 0")
-    done = run("zz-no-such-command")
-    if done is not None and (done.returncode != codes.USAGE or done.stdout.strip()):
-        add("CLI-03", "", f"an unknown command exits {done.returncode}, not 2 with nothing on stdout")
+    # A program that is one command and lists operands takes any word as one: a word it
+    # cannot find is its own answer, not an unknown command.
+    if doc is None or doc.get("commands") or not doc.get("operands"):
+        done = run("zz-no-such-command")
+        if done is not None and (done.returncode != codes.USAGE or done.stdout.strip()):
+            add("CLI-03", "", f"an unknown command exits {done.returncode}, not 2 with nothing on stdout")
     done = run("--zz-no-such-option")
     if done is not None and (done.returncode != codes.USAGE or done.stdout.strip()):
         add("CLI-03", "", f"an unknown option exits {done.returncode}, not 2 with nothing on stdout")
