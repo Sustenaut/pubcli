@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubcli 0.1.0 is released as v0.1.0 from commit 35db1d9e39324d97ce6db58ef97b04a181753b14.",
+      "content": "pubcli 0.2.0 is released as v0.2.0 from commit 52715f8ec4f451eea9044b40360631e9dab8ced4.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubcli",
-            "0.1.0",
+            "0.2.0",
             "pubcli --version",
-            "pubcli 0.1.0",
-            "v0.1.0",
-            "35db1d9e39324d97ce6db58ef97b04a181753b14"
+            "pubcli 0.2.0",
+            "v0.2.0",
+            "52715f8ec4f451eea9044b40360631e9dab8ced4"
           ]
         ]
       },
-      "scope": "the published release v0.1.0 of pubcli",
+      "scope": "the published release v0.2.0 of pubcli",
       "sources": [
         {
           "ref": "pubcli",
-          "revision": "35db1d9e39324d97ce6db58ef97b04a181753b14"
+          "revision": "52715f8ec4f451eea9044b40360631e9dab8ced4"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubcli 0.1.0 was released on 2026-12-14 from commit 35db1d9e39324d97ce6db58ef97b04a181753b14 with these changes.",
+      "content": "pubcli 0.2.0 was released on 2026-12-18 from commit 52715f8ec4f451eea9044b40360631e9dab8ced4 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,24 @@
         ],
         "rows": [
           [
-            "added",
-            "pubcli 0.1: the rules every pub* command line follows (RULES.md, CLI-01..14, and the exit-code table); the Python library on argparse (Program, the common options, failures as kinds with hints, confirmations, redaction, select); the Rust crate on clap in rust/pubcli; and pubcli check, which runs a program as a user would and reports where it breaks a rule"
+            "changed",
+            "pubcli check asks about an unknown command only when the program has commands or takes no operands: a program that is one command and lists operands in --describe's new top-level operands takes any word as one, as a Unix filter does"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.1.0 of pubcli",
+      "scope": "the published release v0.2.0 of pubcli",
       "sources": [
         {
           "ref": "pubcli",
-          "revision": "35db1d9e39324d97ce6db58ef97b04a181753b14"
+          "revision": "52715f8ec4f451eea9044b40360631e9dab8ced4"
         }
       ]
     }
   },
-  "created": "2026-12-14T00:00:00Z",
+  "created": "2026-12-18T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",

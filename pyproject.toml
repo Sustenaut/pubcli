@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pubcli"
-version = "0.1.0"
+version = "0.2.0"
 description = "One command-line behaviour for every pub* program: the rules, a library on argparse (and a Rust crate on clap), and a checker."
 readme = "README.md"
 license = "Apache-2.0"

@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "pubcli check asks about an unknown command only when the program has commands or takes no operands: a program that is one command and lists operands in --describe's new top-level operands takes any word as one, as a Unix filter does"
-}
