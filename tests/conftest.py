@@ -9,6 +9,7 @@ test is "NAME"`) and on PATH, so `pubcli check --program NAME=NAME` finds them:
 - plain: tests/fixtures/plain.py, a program on bare argparse, as pub* modules were.
 - liar: tests/fixtures/liar.py, whose --describe breaks the rules the checker reads;
 - snoop: tests/fixtures/snoop.py, whose version says whether it sees a ~/.netrc.
+- lookup: tests/fixtures/lookup.py, one command with free operands, as a Unix filter is.
 
 What more than one steps module uses lives here: pytest-bdd registers a step
 only in the module that defines it, or in a conftest.
@@ -49,7 +50,8 @@ def _launcher(directory: Path, name: str, script: Path) -> None:
 def programs(tmp_path_factory):
     """Every program the suite runs, built once."""
     bin_dir = tmp_path_factory.mktemp("bin")
-    for name, script in (("pubdemo", "demo.py"), ("plain", "plain.py"), ("liar", "liar.py"), ("snoop", "snoop.py")):
+    for name, script in (("pubdemo", "demo.py"), ("plain", "plain.py"), ("liar", "liar.py"), ("snoop", "snoop.py"),
+                         ("lookup", "lookup.py")):
         _launcher(bin_dir, name, FIXTURES / script)
     target = Path(os.environ.get("CARGO_TARGET_DIR", CRATE / "target"))
     # Built by one worker at a time: cargo takes its own lock on the target directory.

@@ -26,6 +26,13 @@ Feature: pubcli check
     And it prints a line matching "plain: CLI-06: `plain -V` does not print `plain VERSION` and exit 0"
     And it prints a line matching "plain: CLI-01: the abbreviation --versio is taken for --version*"
 
+  Scenario: A program that takes free operands is not asked about an unknown command
+    A program with no commands whose --describe lists operands takes any word as one,
+    so a word it cannot find is its own answer (here 66), not an unknown command.
+    When I run "pubcli check --program lookup=lookup"
+    Then it succeeds
+    And stderr mentions "pubcli: lookup follows the rules"
+
   Scenario: What --describe says is checked against the rules
     When I run "pubcli check --program liar=liar"
     Then the exit code is 1

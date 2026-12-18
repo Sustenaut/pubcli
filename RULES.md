@@ -43,7 +43,8 @@ stem that equals a manager word or a core command.
   crate (clap underneath).
 - MUST (checked): every program answers `TOOL --describe` with a `pubcli.describe/1`
   JSON document: its commands, options, operands, what each command writes, the
-  variables it reads. The checker, completions and docs read it; nobody scrapes help.
+  variables it reads. A program that is one command (no `commands`) lists its own
+  operands in a top-level `operands`, in the shape a command's has. The checker, completions and docs read it; nobody scrapes help.
 
 Why argparse and not Click or Typer: it is already in every Python module, it is in
 the standard library (no new supply-chain entries, runs under `uvx` before anything
@@ -242,7 +243,7 @@ never passes one on. It never runs a command that writes. It checks:
 | CLI-05 | the common options are all there; a read-only command's `--json` prints JSON with a schema |
 | CLI-06 | short flags only from the set, each with its meaning; long options kebab-case; `--version`/`-V` print `TOOL VERSION` |
 | CLI-01 | command names kebab-case; `--versio` is refused, not taken for `--version` |
-| CLI-03 | an unknown command and an unknown option exit 2 with nothing on stdout; every code seen is in the table |
+| CLI-03 | an unknown command (asked only of a program with commands, or with no operands) and an unknown option exit 2 with nothing on stdout; every code seen is in the table |
 | CLI-04 | a `--json` failure leaves a `pubcli.error/1` object with its code on stderr |
 | CLI-07 | each writing command takes the options its kind of write needs |
 | CLI-11 | `--help`, `-h` and every `COMMAND --help` print help and exit 0; every command has help text |
