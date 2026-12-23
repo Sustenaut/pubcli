@@ -20,5 +20,11 @@
     "check": "pubcli --version"
   },
   "install": "pip install pubcli=={version}, or for Rust: pubcli = { git = \"https://github.com/Sustenaut/pubcli\", tag = \"{tag}\" }",
-  "key": "pub:sha2-256:rssqanh6ggz7rohhnuvtdegbhpon2v7gnvivd4c6uyriujeasnwa"
+  "key": "pub:sha2-256:rssqanh6ggz7rohhnuvtdegbhpon2v7gnvivd4c6uyriujeasnwa",
+  "keys": {
+    "schryer": [
+      "pub:sha2-256:rssqanh6ggz7rohhnuvtdegbhpon2v7gnvivd4c6uyriujeasnwa",
+      "pub:sha2-384:h2efn65jjrvl622e4a34kqyzv43ucocymlvh7gbh7spvtd4pvpfr6x6eneyiscmrvm4b3sdmlhrl2"
+    ]
+  }
 }
