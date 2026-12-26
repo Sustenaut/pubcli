@@ -9,3 +9,6 @@
 __pycache__/
 # The corpus key and pub's store: never committed.
 /corpus/.publet/
+
+# Python's coverage, run by hand.
+.coverage
