@@ -17,6 +17,11 @@ if sys.argv[1:] == ["--describe"]:
                                         {"flags": ["-n", "--name"], "metavar": "NAME", "takes_value": True},
                                         {"flags": ["--Upper"], "metavar": None, "takes_value": False}],
                             "operands": [], "variables": [], "examples": [], "commands": []})
+    for name, who, writes in (("all", ["person", "llm", "machine"], False), ("robot", ["robot"], False),
+                              ("ship", ["llm"], "remote")):
+        doc["commands"].append({"name": name, "path": name, "help": "Lie.", "for": who, "writes": writes, "json": False,
+                                "options": [{"flags": ["-n", "--dry-run"]}, {"flags": ["-y", "--yes"]}],
+                                "operands": [], "variables": [], "examples": [], "commands": []})
     print(json.dumps(doc))
     sys.exit(0)
 sys.exit(program.run())

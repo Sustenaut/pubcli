@@ -44,6 +44,15 @@ Feature: pubcli check
     And it prints a line matching "liar Bad_Name: CLI-06: the short flag -f is reserved with no meaning yet"
     And it prints a line matching "liar Bad_Name: CLI-06: the short flag -n means --dry-run, not --name"
     And it prints a line matching "liar Bad_Name: CLI-06: the option --Upper is not --kebab-case"
+    And it prints a line matching "liar Bad_Name: CLI-02: the command does not say who it is for*"
+    And it prints a line matching "liar all: CLI-02: the command is for a machine only, or for a person or an LLM, not both"
+    And it prints a line matching "liar robot: CLI-02: the command is for 'robot', not one of person, llm, machine"
+    And it prints a line matching "liar ship: CLI-02: the command changes what others share (remote), so it is not for an LLM"
+
+  Scenario: A program that is one command says who it is for at the top level
+    When I run "pubcli check --program nobody=nobody"
+    Then the exit code is 1
+    And it prints "nobody: CLI-02: the program does not say who it is for (person, llm or machine)"
 
   Scenario: The programs come from pubrules.json's cli block
     Given a file "pubrules.json" holding:

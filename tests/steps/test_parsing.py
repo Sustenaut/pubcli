@@ -21,6 +21,12 @@ def defines_option(pubtest_ctx, flags):
     pubtest_ctx.attempt(lambda: _program().command("run", help="Run.").option(*words, action="store_true"))
 
 
+@when(phrase('a program defines a command for "{who}"'))
+def defines_a_command_for(pubtest_ctx, who):
+    audience = tuple(w.strip() for w in who.split(","))
+    pubtest_ctx.attempt(lambda: _program().command("run", help="Run.", audience=audience))
+
+
 @when(phrase('a program defines the command "{name}"'))
 def defines_command(pubtest_ctx, name):
     pubtest_ctx.attempt(lambda: _program().command(name, help="A command."))

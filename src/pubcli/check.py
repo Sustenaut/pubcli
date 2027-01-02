@@ -34,7 +34,7 @@ from pathlib import Path
 
 from . import codes
 from .failures import ConfigError, NoInput
-from .program import HELD_SHORT, KEBAB, RESERVED_SHORT
+from .program import AUDIENCES, HELD_SHORT, KEBAB, RESERVED_SHORT
 from .redact import SECRET_NAME
 
 BLOCK_VERSION = 1
@@ -168,6 +168,21 @@ def _walk(commands: list[dict]):
         yield from _walk(c.get("commands") or [])
 
 
+def _audience(what: str, entry: dict) -> str | None:
+    """Why what an entry says about who it is for is wrong, or None."""
+    who = entry.get("for")
+    if not isinstance(who, list) or not who:
+        return f"{what} does not say who it is for (person, llm or machine)"
+    unknown = [w for w in who if w not in AUDIENCES]
+    if unknown:
+        return f"{what} is for {unknown[0]!r}, not one of {', '.join(AUDIENCES)}"
+    if "machine" in who and len(who) > 1:
+        return f"{what} is for a machine only, or for a person or an LLM, not both"
+    if "llm" in who and entry.get("writes") in ("remote", "severe"):
+        return f"{what} changes what others share ({entry['writes']}), so it is not for an LLM"
+    return None
+
+
 def static(name: str, doc: dict) -> list[Finding]:
     """What --describe says, against the rules."""
     found: list[Finding] = []
@@ -179,7 +194,15 @@ def static(name: str, doc: dict) -> list[Finding]:
     for flags in sorted(COMMON - present):
         add("CLI-05", "", f"the common option {'/'.join(flags)} is missing")
     every = [("", o) for o in doc.get("options", [])]
+    if not doc.get("commands"):
+        wrong = _audience("the program", doc)
+        if wrong:
+            add("CLI-02", "", wrong)
     for c in _walk(doc.get("commands", [])):
+        if not c.get("commands"):  # a group is for whoever its commands are for
+            wrong = _audience("the command", c)
+            if wrong:
+                add("CLI-02", c["path"], wrong)
         every += [(c["path"], o) for o in c.get("options", [])]
         if not KEBAB.match(c.get("name", "")):
             add("CLI-01", c["path"], f"the command {c.get('name')!r} is not kebab-case")

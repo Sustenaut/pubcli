@@ -25,6 +25,7 @@ program = Program(
 
 @program.command(
     "check", help="Run each program as a user would, and report where it breaks a rule.",
+    audience=("person", "llm"),
     examples=["pubcli check", "pubcli check --program pubdeploy=./pubdeploy"],
     variables={"PUBCLI_TODAY": "the date exceptions are compared with (YYYY-MM-DD); today when unset"})
 def check(ctx):
@@ -82,7 +83,8 @@ check.option("--timeout", metavar="SECONDS", type=float, default=30.0,
 check.json()
 
 
-@program.command("codes", help="Print the exit codes every pub* program uses.", examples=["pubcli codes --json"])
+@program.command("codes", help="Print the exit codes every pub* program uses.", examples=["pubcli codes --json"],
+                 audience=("person", "llm"))
 def codes_command(ctx):
     if ctx.args.json:
         ctx.emit_json({"codes": [{"code": c.number, "name": c.name, "meaning": c.meaning} for c in codes.TABLE]})

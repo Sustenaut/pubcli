@@ -16,7 +16,8 @@ libraries (1 no, 2 usage), and BSD `sysexits.h` (65-78).
 - MUST: `TOOL COMMAND [SUBCOMMAND] [OPTIONS] [OPERANDS]`. Groups are **noun then
   verb** (`pubsec signing-key backup`). Through the parent: `pub MODULE COMMAND ...`.
 - MUST: command and option names are kebab-case.
-- MUST: every command is reachable from `--help`: no dispatch before the parser.
+- MUST: every command is reachable from `--help`, or, when only a machine runs it,
+  from `--describe` (CLI-02): no dispatch before the parser.
 - MUST (checked): no abbreviations of commands or options. A typo gets a "did you
   mean" suggestion and never runs. The suggestion travels as the usage failure's
   hint, so the hint hook (CLI-04) can replace it for code 2.
@@ -26,7 +27,8 @@ libraries (1 no, 2 usage), and BSD `sysexits.h` (65-78).
 `pub` has three kinds of top-level words, and one never equals another:
 
 1. **Manager words** (reserved): `install`, `update`, `list`, `which`, `uninstall`,
-   `help`, `completions`, `self`.
+   `help`, `completions`, `self`, and the words for everyday work: `check`, `fix`,
+   `new`, `open`, `agent`.
 2. **Core commands**, publet's (the core of the ecosystem): `sign`, `publish`,
    `read`, `why`, `build`, `require`, and the rest of publet's porcelain.
 3. **Module stems**: `rules`, `sec`, `deploy`, `fleet`, `host`, `rel`, `test`,
@@ -45,6 +47,20 @@ stem that equals a manager word or a core command.
   JSON document: its commands, options, operands, what each command writes, the
   variables it reads. A program that is one command (no `commands`) lists its own
   operands in a top-level `operands`, in the shape a command's has. The checker, completions and docs read it; nobody scrapes help.
+- MUST (checked): `--describe` says who each command is for, in `for`: `person`, `llm`
+  or both, or `machine` alone. A program that is one command says it at the top level,
+  and states its `writes` there too; a group is for whoever its commands are for. Ask
+  in this order, and stop at the first yes:
+  1. Does only CI, a service or another program run it? `["machine"]`. It works as
+     before, and the help leaves it out.
+  2. Does it need a key or secret that only the person holds? `["person"]`. The checker
+     can't see this one where the command writes nothing remote: the reviewer does.
+  3. Does it change something others share? `["person"]`. So a command that writes
+     `remote` or `severe` (CLI-07) is never for an `llm`.
+  4. Otherwise `["person", "llm"]`.
+
+  This tells an LLM's tools what to offer. It guards nothing: an LLM in a person's shell
+  can run what the person can. What guards a key is that using it asks the person.
 
 Why argparse and not Click or Typer: it is already in every Python module, it is in
 the standard library (no new supply-chain entries, runs under `uvx` before anything
@@ -239,7 +255,7 @@ never passes one on. It never runs a command that writes. It checks:
 
 | Rule | How |
 |------|-----|
-| CLI-02 | `--describe` answers with `pubcli.describe/1` |
+| CLI-02 | `--describe` answers with `pubcli.describe/1`, and says who each command is for |
 | CLI-05 | the common options are all there; a read-only command's `--json` prints JSON with a schema |
 | CLI-06 | short flags only from the set, each with its meaning; long options kebab-case; `--version`/`-V` print `TOOL VERSION` |
 | CLI-01 | command names kebab-case; `--versio` is refused, not taken for `--version` |

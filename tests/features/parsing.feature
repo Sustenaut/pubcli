@@ -130,6 +130,56 @@ Feature: The command line
       | pubdemo | 2      | 4     |
       | rsdemo  | 0      | 2     |
 
+  Scenario Outline: --describe says who each command is for
+    A group is for whoever its commands are for.
+    When I run "<program> --describe"
+    Then the JSON it prints has "commands.<deploy>.for.0" equal to "person"
+    And the JSON it prints has "commands.<greet>.for.0" equal to "person"
+    And the JSON it prints has "commands.<greet>.for.1" equal to "llm"
+    And the JSON it prints has "commands.<hook>.name" equal to "hook"
+    And the JSON it prints has "commands.<hook>.for.0" equal to "machine"
+
+    Examples:
+      | program | deploy | greet | hook |
+      | pubdemo | 2      | 4     | 5    |
+      | rsdemo  | 0      | 2     | 3    |
+
+  Scenario Outline: A machine's command is not in the help, and still runs
+    When I run "<program> --help"
+    Then it prints "Say hello."
+    And it does not print "Write CI's record of a run."
+    And it does not print "What a service calls."
+    And it prints "What a service and a person call."
+    When I run "<program> <words>"
+    Then it succeeds
+    And it prints "<said>"
+
+    Examples:
+      | program | words    | said     |
+      | pubdemo | record   | recorded |
+      | pubdemo | hook run | ran      |
+      | rsdemo  | record   | recorded |
+      | rsdemo  | hook run | ran      |
+
+  Scenario Outline: A group with one command for a person is in the help, and its machine's command isn't
+    When I run "<program> mixed --help"
+    Then it prints "Show it."
+    And it does not print "Run it."
+
+    Examples:
+      | program |
+      | pubdemo |
+      | rsdemo  |
+
+  Scenario Outline: A command for nobody we know stops its program loading
+    When a program defines a command for "<who>"
+    Then it is refused, saying "<why>"
+
+    Examples:
+      | who             | why                                    |
+      | robot           | is for 'robot', not one of person, llm |
+      | person, machine | is for a machine only, or for a person |
+
   Scenario Outline: A module's option that breaks a flag rule stops it loading
     When a program defines the option "<flags>"
     Then it is refused, saying "<why>"
