@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "every command says who it is for: `audience=` in the Python library and `.audience()` in the Rust crate take a person, an LLM or both, or a machine alone; `--describe` prints it as `for`, the help leaves machine commands out, and `pubcli check` reports a command that does not say, or that changes what others share and names an LLM. `pub` reserves check, fix, new, open and agent"
+}

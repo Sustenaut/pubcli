@@ -46,6 +46,8 @@ RESERVED_SHORT = {"-h": "--help", "-q": "--quiet", "-v": "--verbose", "-V": "--v
 HELD_SHORT = ("-f", "-a")
 KEBAB = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 WRITES = ("local", "remote", "severe")
+# Who a command is for (CLI-02): a person, an LLM, or only a machine (CI, a service, another program).
+AUDIENCES = ("person", "llm", "machine")
 LEVELS = {"quiet": 0, "normal": 1, "verbose": 2, "debug": 4}
 COMMON_VARIABLES = {
     "PUB_VERBOSITY": "quiet, normal, verbose or debug; -q, -v and -d win over it",
@@ -100,6 +102,14 @@ def _check_flags(flags: tuple[str, ...]) -> None:
             raise ValueError(f"short flag {f} means {RESERVED_SHORT[f]} only")
 
 
+def _check_audience(what: str, audience: tuple[str, ...]) -> None:
+    for who in audience:
+        if who not in AUDIENCES:
+            raise ValueError(f"{what} is for {who!r}, not one of {', '.join(AUDIENCES)}")
+    if "machine" in audience and len(audience) > 1:
+        raise ValueError(f"{what} is for a machine only, or for a person or an LLM, not both")
+
+
 def _record(flags, kw) -> dict:
     action = kw.get("action", "store")
     takes = action in ("store", "append", "extend") and kw.get("nargs") != 0
@@ -126,7 +136,9 @@ class _Options:
 
 class Command(_Options):
     def __init__(self, program: Program, path: str, parser: argparse.ArgumentParser, help: str,
-                 writes: str | None, examples: list[str], variables: dict[str, str], confirm: str | None):
+                 writes: str | None, examples: list[str], variables: dict[str, str], confirm: str | None,
+                 audience: tuple[str, ...] = ()):
+        self.audience = audience
         self.options: list[dict] = []
         super().__init__(parser, self.options)
         self.program, self.path, self.parser, self.help = program, path, parser, help
@@ -245,31 +257,38 @@ class Program:
             raise ValueError(f"declare the group {key!r} with program.group() first")
         return self._groups[key][1]
 
-    def _parser(self, words: list[str], help: str, description: str, epilog: str):
+    def _parser(self, words: list[str], help: str, description: str, epilog: str, *, listed: bool = True):
         sub = self._subparsers_of(words[:-1])
-        parser = sub.add_parser(words[-1], help=help, add_help=False, allow_abbrev=False,
+        # argparse lists a command in its parent's help only when it is given `help`.
+        shown = {"help": help} if listed else {}
+        parser = sub.add_parser(words[-1], **shown, add_help=False, allow_abbrev=False,
                                 formatter_class=_Formatter, description=description, epilog=epilog,
                                 prog=f"{self.name} {' '.join(words)}")
         _common(parser, self, False, None)
         return parser
 
-    def group(self, path: str, *, help: str) -> None:
+    def group(self, path: str, *, help: str, audience: tuple[str, ...] | list[str] = ()) -> None:
         """A noun that holds commands: `program.group("signing-key", ...)`, then
-        `program.command("signing-key backup", ...)` (noun then verb, CLI-01)."""
+        `program.command("signing-key backup", ...)` (noun then verb, CLI-01).
+        `audience=("machine",)` leaves a group of machine commands out of the help."""
         words = path.split()
         if not all(KEBAB.match(w) for w in words):
             raise ValueError(f"group {path!r} is not kebab-case")
-        parser = self._parser(words, help, help, "")
+        _check_audience(f"group {path!r}", tuple(audience))
+        parser = self._parser(words, help, help, "", listed="machine" not in audience)
         sub = parser.add_subparsers(dest=f"_command_{len(words)}", metavar="COMMAND", title="commands",
                                     required=True, parser_class=_Parser)
         self._groups[path] = (parser, sub, help)
 
     def command(self, path: str, *, help: str, writes: str | None = None, examples: list[str] | tuple = (),
-                variables: dict[str, str] | None = None, confirm: str | None = None) -> Command:
+                variables: dict[str, str] | None = None, confirm: str | None = None,
+                audience: tuple[str, ...] | list[str] = ()) -> Command:
         """A command. `writes` is None for a command that only reads; "local" for one that
         writes files it owns (gets `--check`); "remote" for one that changes remote state
         (gets `-n/--dry-run` and `-y/--yes`); "severe" for an irreversible one (gets
-        `-n/--dry-run` and `--confirm=NAME`, where `confirm` is NAME's metavar)."""
+        `-n/--dry-run` and `--confirm=NAME`, where `confirm` is NAME's metavar).
+        `audience` says who it is for: "person", "llm" or both, or "machine" alone, which
+        leaves it out of the help and not out of `--describe`."""
         words = path.split()
         if not words or not all(KEBAB.match(w) for w in words):
             raise ValueError(f"command {path!r} is not kebab-case")
@@ -277,9 +296,12 @@ class Program:
             raise ValueError(f"writes is one of None, {', '.join(WRITES)}")
         if (writes == "severe") != bool(confirm):
             raise ValueError("a severe command, and only one, names what --confirm takes")
+        audience = tuple(audience)
+        _check_audience(f"command {path!r}", audience)
         variables = dict(variables or {})
-        parser = self._parser(words, help, _text(help, list(examples)), self._epilog(variables))
-        cmd = Command(self, path, parser, help, writes, list(examples), variables, confirm)
+        parser = self._parser(words, help, _text(help, list(examples)), self._epilog(variables),
+                              listed="machine" not in audience)
+        cmd = Command(self, path, parser, help, writes, list(examples), variables, confirm, audience)
         if writes == "local":
             cmd.option("--check", action="store_true", help="change nothing; exit 1 if something would change")
         elif writes in ("remote", "severe"):
@@ -302,12 +324,15 @@ class Program:
             for word in keys:
                 path = " ".join([*prefix, word])
                 if path in self._groups:
-                    out.append({"name": word, "path": path, "help": self._groups[path][2], "writes": False,
+                    held = {w for p, c in self.commands.items() if p.startswith(path + " ") for w in c.audience}
+                    out.append({"name": word, "path": path, "help": self._groups[path][2],
+                                "for": [w for w in AUDIENCES if w in held], "writes": False,
                                 "json": False, "options": [], "operands": [], "variables": [],
                                 "examples": [], "commands": tree([*prefix, word])})
                 else:
                     c = self.commands[path]
-                    out.append({"name": word, "path": path, "help": c.help, "writes": c.writes or False,
+                    out.append({"name": word, "path": path, "help": c.help,
+                                "for": [w for w in AUDIENCES if w in c.audience], "writes": c.writes or False,
                                 "json": c.has_json, "options": c.options, "operands": c.operands,
                                 "variables": [{"name": k, "help": v} for k, v in c.variables.items()],
                                 "examples": c.examples, "commands": []})

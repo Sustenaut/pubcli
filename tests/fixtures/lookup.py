@@ -7,6 +7,7 @@ import json
 import sys
 
 DOC = {"schema": "pubcli.describe/1", "program": "lookup", "version": "1.0", "summary": "Look words up.",
+       "for": ["person", "llm"],
        "options": [{"flags": f, "metavar": None, "takes_value": False, "repeatable": False, "required": False,
                     "help": "a common option"}
                    for f in (["-h", "--help"], ["-q", "--quiet"], ["-v", "--verbose"], ["-d", "--debug"],

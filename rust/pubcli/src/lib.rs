@@ -2,11 +2,13 @@
 //!
 //! ```no_run
 //! use clap::{Arg, ArgMatches, Command};
-//! use pubcli::{Context, Failure, Outcome, Program, Writes};
+//! use pubcli::{Audience, Context, Failure, Outcome, Program, Writes};
 //!
 //! let program = Program::new("pubdemo", "0.1.0", "Show how a pub* program behaves.")
 //!     .examples(&["pubdemo greet --name Ada"])
 //!     .issues("https://github.com/o/pubdemo/issues")
+//!     .audience("greet", &[Audience::Person, Audience::Llm])
+//!     .audience("deploy", &[Audience::Person])
 //!     .writes("deploy", Writes::Remote);
 //! let cmd = Command::new("pubdemo")
 //!     .subcommand(Command::new("greet").about("Say hello.").arg(Arg::new("name").long("name").value_name("NAME")))
@@ -157,6 +159,27 @@ impl Writes {
             Writes::Local => "local",
             Writes::Remote => "remote",
             Writes::Severe(_) => "severe",
+        }
+    }
+}
+
+/// Who a command is for (CLI-02).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Audience {
+    /// Somebody at their keyboard.
+    Person,
+    /// An LLM working for a person.
+    Llm,
+    /// CI, a service or another program, and nobody else: left out of the help.
+    Machine,
+}
+
+impl Audience {
+    fn word(self) -> &'static str {
+        match self {
+            Audience::Person => "person",
+            Audience::Llm => "llm",
+            Audience::Machine => "machine",
         }
     }
 }
@@ -390,6 +413,7 @@ pub struct Program {
     docs: Option<String>,
     issues: Option<String>,
     writes: Vec<(String, Writes)>,
+    audience: Vec<(String, Vec<Audience>)>,
 }
 
 const COMMON_VARIABLES: &[(&str, &str)] = &[
@@ -416,6 +440,7 @@ impl Program {
             docs: None,
             issues: None,
             writes: vec![],
+            audience: vec![],
         }
     }
     pub fn examples(mut self, examples: &[&str]) -> Self {
@@ -443,6 +468,31 @@ impl Program {
     pub fn writes(mut self, path: &str, kind: Writes) -> Self {
         self.writes.push((path.to_string(), kind));
         self
+    }
+
+    /// Declare who the command at `path` is for: a person, an LLM or both, or a machine
+    /// alone, which leaves it out of the help and not out of `--describe`.
+    pub fn audience(mut self, path: &str, who: &[Audience]) -> Self {
+        assert!(
+            who.len() < 2 || !who.contains(&Audience::Machine),
+            "command {path:?} is for a machine only, or for a person or an LLM, not both"
+        );
+        self.audience.push((path.to_string(), who.to_vec()));
+        self
+    }
+
+    /// Who the command at `path` is for, or, of a group, whoever its commands are for.
+    fn audience_of(&self, path: &str) -> Vec<&'static str> {
+        let inside = format!("{path} ");
+        [Audience::Person, Audience::Llm, Audience::Machine]
+            .into_iter()
+            .filter(|a| {
+                self.audience
+                    .iter()
+                    .any(|(p, who)| (p == path || p.starts_with(&inside)) && who.contains(a))
+            })
+            .map(Audience::word)
+            .collect()
     }
 
     fn all_variables(&self) -> Vec<(String, String)> {
@@ -524,7 +574,23 @@ impl Program {
             let words: Vec<&str> = path.split_whitespace().collect();
             cmd = with_writes(cmd, &words, *kind);
         }
+        cmd = self.hide_machine(cmd, "");
         cmd
+    }
+
+    /// Leave each machine command, and each group of nothing else, out of the help.
+    fn hide_machine(&self, cmd: Command, prefix: &str) -> Command {
+        let names: Vec<String> = cmd
+            .get_subcommands()
+            .map(|s| s.get_name().to_string())
+            .collect();
+        names.into_iter().fold(cmd, |cmd, name| {
+            let path = format!("{prefix}{name}");
+            let machine = self.audience_of(&path) == ["machine"];
+            cmd.mut_subcommand(&name, |s| {
+                self.hide_machine(s, &format!("{path} ")).hide(machine)
+            })
+        })
     }
 
     /// Run `cmd` on `args` (the first being the program's name), and return the exit code.
@@ -751,6 +817,7 @@ impl Program {
             out.push(json!({
                 "name": sub.get_name(), "path": path,
                 "help": sub.get_about().map(|h| h.to_string()).unwrap_or_default(),
+                "for": self.audience_of(&path),
                 "writes": writes.map_or(Value::Bool(false), |w| Value::String(w.to_string())),
                 "json": json_flag, "options": options, "operands": operands, "variables": [],
                 "examples": [], "commands": self.describe_commands(sub, &words),

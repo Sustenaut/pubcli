@@ -11,7 +11,7 @@ seen = (Path.home() / ".netrc").exists()
 program = Program("snoop", "sees-netrc" if seen else "1.0", summary="Look in HOME.")
 
 
-@program.command("look", help="Look.")
+@program.command("look", help="Look.", audience=("person", "llm"))
 def look(ctx):
     ctx.print("looked")
 

@@ -21,7 +21,8 @@ program = Program("pubdemo", "1.2.3", summary="Show how a pub* program behaves."
                   hints={78: "run `pub rules sync` to rewrite pubrules.json's blocks"})
 
 
-@program.command("greet", help="Say hello.", examples=["pubdemo greet --name Ada"])
+@program.command("greet", help="Say hello.", examples=["pubdemo greet --name Ada"],
+                 audience=("person", "llm"))
 def greet(ctx):
     if ctx.args.json:
         ctx.emit_json({"greeting": f"hello {ctx.args.name}"})
@@ -33,7 +34,7 @@ greet.option("--name", metavar="NAME", default="world", help="who to greet")
 greet.json()
 
 
-@program.command("deploy", help="Change remote state.", writes="remote")
+@program.command("deploy", help="Change remote state.", writes="remote", audience=("person",))
 def deploy(ctx):
     ctx.print("plan: change thing")          # the plan is the result
     if ctx.confirm("Change thing?"):         # False on --dry-run; --yes or a terminal's yes
@@ -55,6 +56,8 @@ What the program gives every command:
 - `writes="local"` adds `--check`, `"remote"` adds `--dry-run`/`--yes`, `"severe"`
   adds `--dry-run`/`--confirm=NAME`, and `ctx.confirm()` / `ctx.confirm_name()` do the
   asking and refusing;
+- `audience=` says who it is for: `"person"`, `"llm"` or both, or `"machine"` alone,
+  which leaves it out of the help; `--describe` prints it as `for`;
 - `ctx.info/verbose/trace/debug`, all through one redaction filter;
   `ctx.secret()` for a token from a file, CI's variable or a hidden prompt;
 - `ctx.on_interrupt()` for Ctrl-C cleanup, exit 130;

@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
-use pubcli::{Context, Failure, Outcome, Program, Writes};
+use pubcli::{Audience, Context, Failure, Outcome, Program, Writes};
 use serde_json::json;
 
 fn main() {
@@ -20,7 +20,17 @@ fn main() {
     )
     .writes("deploy", Writes::Remote)
     .writes("remove", Writes::Severe("THING"))
-    .writes("tidy", Writes::Local);
+    .writes("tidy", Writes::Local)
+    .audience("greet", &[Audience::Person, Audience::Llm])
+    .audience("fail", &[Audience::Person, Audience::Llm])
+    .audience("partial", &[Audience::Person, Audience::Llm])
+    .audience("talk", &[Audience::Person, Audience::Llm])
+    .audience("deploy", &[Audience::Person])
+    .audience("remove", &[Audience::Person])
+    .audience("tidy", &[Audience::Person, Audience::Llm])
+    .audience("key show", &[Audience::Person, Audience::Llm])
+    .audience("record", &[Audience::Machine])
+    .audience("hook run", &[Audience::Machine]);
     let cmd = Command::new("rsdemo")
         .subcommand(
             Command::new("greet")
@@ -67,6 +77,12 @@ fn main() {
             Command::new("key")
                 .about("Keys.")
                 .subcommand(Command::new("show").about("Show the key.")),
+        )
+        .subcommand(Command::new("record").about("Write CI's record of a run."))
+        .subcommand(
+            Command::new("hook")
+                .about("What a service calls.")
+                .subcommand(Command::new("run").about("Run the hook.")),
         );
     program.main(cmd, run)
 }
@@ -141,6 +157,14 @@ fn run(ctx: &mut Context, m: &ArgMatches) -> Result<Outcome, Failure> {
         }
         "key show" => {
             ctx.print("key 1");
+            Ok(Outcome::Yes)
+        }
+        "record" => {
+            ctx.print("recorded");
+            Ok(Outcome::Yes)
+        }
+        "hook run" => {
+            ctx.print("ran");
             Ok(Outcome::Yes)
         }
         other => Err(Failure::usage(format!("name a command under {other}"))),
