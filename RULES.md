@@ -48,12 +48,13 @@ stem that equals a manager word or a core command.
   variables it reads. A program that is one command (no `commands`) lists its own
   operands in a top-level `operands`, in the shape a command's has. The checker, completions and docs read it; nobody scrapes help.
 - MUST (checked): `--describe` says who each command is for, in `for`: `person`, `llm`
-  or both, or `machine` alone. A program that is one command says it at the top level;
-  a group is for whoever its commands are for. Ask in this order, and stop at the first
-  yes:
+  or both, or `machine` alone. A program that is one command says it at the top level,
+  and states its `writes` there too; a group is for whoever its commands are for. Ask
+  in this order, and stop at the first yes:
   1. Does only CI, a service or another program run it? `["machine"]`. It works as
      before, and the help leaves it out.
-  2. Does it need a key or secret that only the person holds? `["person"]`.
+  2. Does it need a key or secret that only the person holds? `["person"]`. The checker
+     can't see this one where the command writes nothing remote: the reviewer does.
   3. Does it change something others share? `["person"]`. So a command that writes
      `remote` or `severe` (CLI-07) is never for an `llm`.
   4. Otherwise `["person", "llm"]`.

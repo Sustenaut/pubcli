@@ -158,12 +158,25 @@ def record(ctx):
     ctx.print("recorded")
 
 
-program.group("hook", help="What a service calls.", audience=("machine",))
+program.group("hook", help="What a service calls.")
 
 
 @program.command("hook run", help="Run the hook.", audience=("machine",))
 def hook_run(ctx):
     ctx.print("ran")
+
+
+program.group("mixed", help="What a service and a person call.")
+
+
+@program.command("mixed run", help="Run it.", audience=("machine",))
+def mixed_run(ctx):
+    ctx.print("ran")
+
+
+@program.command("mixed show", help="Show it.", audience=("person",))
+def mixed_show(ctx):
+    ctx.print("shown")
 
 
 if __name__ == "__main__":

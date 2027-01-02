@@ -267,15 +267,14 @@ class Program:
         _common(parser, self, False, None)
         return parser
 
-    def group(self, path: str, *, help: str, audience: tuple[str, ...] | list[str] = ()) -> None:
+    def group(self, path: str, *, help: str) -> None:
         """A noun that holds commands: `program.group("signing-key", ...)`, then
-        `program.command("signing-key backup", ...)` (noun then verb, CLI-01).
-        `audience=("machine",)` leaves a group of machine commands out of the help."""
+        `program.command("signing-key backup", ...)` (noun then verb, CLI-01). It is for
+        whoever its commands are for."""
         words = path.split()
         if not all(KEBAB.match(w) for w in words):
             raise ValueError(f"group {path!r} is not kebab-case")
-        _check_audience(f"group {path!r}", tuple(audience))
-        parser = self._parser(words, help, help, "", listed="machine" not in audience)
+        parser = self._parser(words, help, help, "")
         sub = parser.add_subparsers(dest=f"_command_{len(words)}", metavar="COMMAND", title="commands",
                                     required=True, parser_class=_Parser)
         self._groups[path] = (parser, sub, help)
@@ -314,6 +313,20 @@ class Program:
         self.commands[path] = cmd
         return cmd
 
+    def _held(self, group: str) -> list[str]:
+        """Whoever the commands of `group` are for."""
+        held = {w for p, c in self.commands.items() if p.startswith(group + " ") for w in c.audience}
+        return [w for w in AUDIENCES if w in held]
+
+    def _unlist_machine_groups(self) -> None:
+        """Leave each group that holds only machine commands out of the help. Known once
+        every command is declared; argparse keeps what the help lists in _choices_actions."""
+        for path in self._groups:
+            if self._held(path) == ["machine"]:
+                *parent, word = path.split()
+                listed = self._subparsers_of(parent)._choices_actions
+                listed[:] = [a for a in listed if a.dest != word]
+
     # --describe (B6)
     def describe(self) -> dict:
         def tree(prefix: list[str]) -> list[dict]:
@@ -324,9 +337,8 @@ class Program:
             for word in keys:
                 path = " ".join([*prefix, word])
                 if path in self._groups:
-                    held = {w for p, c in self.commands.items() if p.startswith(path + " ") for w in c.audience}
                     out.append({"name": word, "path": path, "help": self._groups[path][2],
-                                "for": [w for w in AUDIENCES if w in held], "writes": False,
+                                "for": self._held(path), "writes": False,
                                 "json": False, "options": [], "operands": [], "variables": [],
                                 "examples": [], "commands": tree([*prefix, word])})
                 else:
@@ -348,6 +360,7 @@ class Program:
         argv = sys.argv[1:] if argv is None else list(argv)
         ctx: Context | None = None
         args = None
+        self._unlist_machine_groups()
         try:
             try:
                 args, extra = self.parser.parse_known_args(argv)

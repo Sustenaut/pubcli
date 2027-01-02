@@ -149,6 +149,7 @@ Feature: The command line
     Then it prints "Say hello."
     And it does not print "Write CI's record of a run."
     And it does not print "What a service calls."
+    And it prints "What a service and a person call."
     When I run "<program> <words>"
     Then it succeeds
     And it prints "<said>"
@@ -159,6 +160,16 @@ Feature: The command line
       | pubdemo | hook run | ran      |
       | rsdemo  | record   | recorded |
       | rsdemo  | hook run | ran      |
+
+  Scenario Outline: A group with one command for a person is in the help, and its machine's command isn't
+    When I run "<program> mixed --help"
+    Then it prints "Show it."
+    And it does not print "Run it."
+
+    Examples:
+      | program |
+      | pubdemo |
+      | rsdemo  |
 
   Scenario Outline: A command for nobody we know stops its program loading
     When a program defines a command for "<who>"

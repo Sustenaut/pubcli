@@ -30,7 +30,9 @@ fn main() {
     .audience("tidy", &[Audience::Person, Audience::Llm])
     .audience("key show", &[Audience::Person, Audience::Llm])
     .audience("record", &[Audience::Machine])
-    .audience("hook run", &[Audience::Machine]);
+    .audience("hook run", &[Audience::Machine])
+    .audience("mixed run", &[Audience::Machine])
+    .audience("mixed show", &[Audience::Person]);
     let cmd = Command::new("rsdemo")
         .subcommand(
             Command::new("greet")
@@ -83,6 +85,12 @@ fn main() {
             Command::new("hook")
                 .about("What a service calls.")
                 .subcommand(Command::new("run").about("Run the hook.")),
+        )
+        .subcommand(
+            Command::new("mixed")
+                .about("What a service and a person call.")
+                .subcommand(Command::new("run").about("Run it."))
+                .subcommand(Command::new("show").about("Show it.")),
         );
     program.main(cmd, run)
 }
@@ -163,7 +171,7 @@ fn run(ctx: &mut Context, m: &ArgMatches) -> Result<Outcome, Failure> {
             ctx.print("recorded");
             Ok(Outcome::Yes)
         }
-        "hook run" => {
+        "hook run" | "mixed run" => {
             ctx.print("ran");
             Ok(Outcome::Yes)
         }
